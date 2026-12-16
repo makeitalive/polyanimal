@@ -210,8 +210,9 @@ Functions on Deno, cron). The SQL, adapter and rules are tested in-process; do a
 ## Deploying to GitHub Pages
 
 `.github/workflows/deploy.yml` builds the app on every push to `main` (unit tests → type-check → production build) and publishes it
-with GitHub Pages at `https://<owner>.github.io/<repo>/`. It runs in **demo mode** (sample data in each visitor's browser, no
-payments, no payouts) because no Supabase settings are provided.
+with GitHub Pages at `https://<owner>.github.io/<repo>/`. The build is pointed at the Supabase project named in the workflow (URL +
+publishable/anon key — public by design). Override them with the repository **Variables** `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`.
+Add the Pages URL under Supabase → Authentication → URL Configuration. Without those values the app falls back to **demo mode**.
 
 One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**, then push (or run the workflow by hand).
 

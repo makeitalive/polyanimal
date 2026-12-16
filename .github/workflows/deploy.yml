@@ -4,8 +4,10 @@
 # (GitHub Pages on a *private* repository needs a paid plan — Pro, Team or Enterprise Cloud — and the published
 # site is reachable by anyone with the link even though the repository is private.)
 #
-# The site runs in DEMO mode: sample data in the visitor's own browser, no real payments or payouts. Do not add
-# Supabase settings here unless you intend a real backend — anything VITE_* is baked into the public JavaScript.
+# Backend: the build is pointed at the Supabase project below (URL + PUBLISHABLE/anon key — both are public by design,
+# they end up in the site's JavaScript either way; access is enforced by row-level security and the rpc_* functions).
+# Override per repository with Settings → Secrets and variables → Actions → Variables (VITE_SUPABASE_URL,
+# VITE_SUPABASE_ANON_KEY). NEVER put the secret / service_role key here.
 name: Deploy to GitHub Pages
 
 on:
@@ -39,6 +41,8 @@ jobs:
         env:
           # A project site is served from https://<owner>.github.io/<repo>/
           VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://gbnrydckuyuxhwwisutc.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'sb_publishable_vKwih9DhrACd-1KV8m4-lQ_5KixFfjP' }}
       # GitHub Pages has no server-side routing: unknown paths (a reload on /players, a shared link) get 404.html,
       # so serve the app shell there and let the router take over.
       - name: SPA fallback
