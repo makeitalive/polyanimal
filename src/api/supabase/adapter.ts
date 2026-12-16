@@ -6,6 +6,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { GameApi } from '../types';
 import { createGameApi } from './gameApi';
+import { dedupeReads } from './dedupe';
 import { toApiError } from './errors';
 import type { Row, SelectQuery, Transport } from './transport';
 
@@ -40,6 +41,13 @@ export function createSupabaseTransport(sb: SupabaseClient): Transport {
         const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw toApiError(error);
       },
+      async signInWithGoogle() {
+        // Back to the app root (honours the /polyanimal/ base on GitHub Pages). This exact URL must be in Supabase → Authentication →
+        // URL Configuration → Redirect URLs, or Supabase falls back to the Site URL.
+        const redirectTo = new URL(import.meta.env.BASE_URL, window.location.origin).toString();
+        const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+        if (error) throw toApiError(error);
+      },
       async signUp(email, password, displayName) {
         const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: displayName } } });
         if (error) throw toApiError(error);
@@ -53,10 +61,14 @@ export function createSupabaseTransport(sb: SupabaseClient): Transport {
   };
 }
 
+const CATALOG_TTL_MS = 10 * 60_000;
+
 export function createSupabaseApi(): GameApi {
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
   if (!url || !anonKey) throw new Error('Supabase is not configured: set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
-  const sb = createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-  return createGameApi(createSupabaseTransport(sb));
+  const sb = createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
+  // Identical reads in flight together share one request; catalogues (animals, products, quests) change only when an admin edits
+  // them, so they are reused for 10 minutes (an admin's own edit clears the cache at once).
+  return createGameApi(dedupeReads(createSupabaseTransport(sb)), { catalogTtlMs: CATALOG_TTL_MS });
 }

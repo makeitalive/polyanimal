@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Shield, Sparkles, User, UserPlus } from 'lucide-react';
@@ -13,6 +13,18 @@ import { Field, Input } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { useToast } from '@/components/ui/Toast';
 
+/** Google's four-colour "G" (brand mark, drawn as given in Google's sign-in branding guidelines). */
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
 const SHOWCASE = ['lion', 'giant-panda', 'elephant', 'flamingo'].map((id) => ANIMALS.find((a) => a.id === id)!);
 
 export default function Login() {
@@ -22,6 +34,17 @@ export default function Login() {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [form, setForm] = useState({ email: '', password: '', name: '', signUp: false });
+
+  // Google sends the player back with ?error_description=… when they cancel or something is misconfigured.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search + '&' + window.location.hash.replace(/^#/, ''));
+    const problem = q.get('error_description');
+    if (problem) {
+      toast.error(problem);
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!loading && session) return <Navigate to={session.role === 'admin' ? '/admin' : '/'} replace />;
 
@@ -34,6 +57,16 @@ export default function Login() {
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not sign in.');
     } finally {
+      setBusy(null);
+    }
+  };
+
+  const google = async () => {
+    setBusy('google');
+    try {
+      await api.signInWithGoogle(); // the browser leaves for Google; we only get here if that did not happen
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not start Google sign-in.');
       setBusy(null);
     }
   };
@@ -88,6 +121,10 @@ export default function Login() {
           ) : (
             <form onSubmit={submit} className="space-y-4">
               <h2 className="font-display text-2xl font-semibold">{form.signUp ? 'Create your account' : 'Welcome back'}</h2>
+              <Button type="button" block size="lg" variant="outline" icon={<GoogleMark />} loading={busy === 'google'} disabled={!!busy} onClick={google}>Continue with Google</Button>
+              <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wide text-ink-soft" aria-hidden="true">
+                <span className="h-px flex-1 bg-ink/10" />or use email<span className="h-px flex-1 bg-ink/10" />
+              </div>
               {form.signUp && <Field label="Display name">{(id) => <Input id={id} value={form.name} maxLength={20} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Sunny Keeper" />}</Field>}
               <Field label="Email">{(id) => <Input id={id} type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}</Field>
               <Field label="Password" hint={form.signUp ? 'At least 8 characters.' : undefined}>{(id) => <Input id={id} type="password" autoComplete={form.signUp ? 'new-password' : 'current-password'} minLength={8} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />}</Field>

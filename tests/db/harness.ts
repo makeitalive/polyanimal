@@ -9,7 +9,7 @@ import { PGlite } from '@electric-sql/pglite';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (rel: string) => readFileSync(root + rel, 'utf8');
 
-export const MIGRATIONS = ['0001_schema', '0002_ledger_integrity', '0003_rls', '0004_seed_rules', '0005_functions', '0006_social'].map((n) => `supabase/migrations/${n}.sql`);
+export const MIGRATIONS = ['0001_schema', '0002_ledger_integrity', '0003_rls', '0004_seed_rules', '0005_functions', '0006_social', '0007_perf', '0008_oauth_names'].map((n) => `supabase/migrations/${n}.sql`);
 
 const SUPABASE_STUBS = `
   create role anon nologin;

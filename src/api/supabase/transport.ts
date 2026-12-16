@@ -29,6 +29,8 @@ export interface Transport {
     signInWithPassword(email: string, password: string): Promise<void>;
     /** Resolves true when a session exists straight away, false when e-mail confirmation is required first. */
     signUp(email: string, password: string, displayName: string): Promise<boolean>;
+    /** Sends the browser to Google; the player comes back signed in (or not). Resolves only if the redirect did not happen. */
+    signInWithGoogle(): Promise<void>;
     signOut(): Promise<void>;
   };
 }

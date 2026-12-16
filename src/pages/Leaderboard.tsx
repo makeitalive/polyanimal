@@ -13,7 +13,7 @@ import { EmptyState, ErrorState, PageLoading } from '@/components/ui/States';
 const MEDAL = ['text-sun-600 bg-sun-100', 'text-slate-500 bg-slate-100', 'text-coral-600 bg-coral-100'];
 
 export default function Leaderboard() {
-  const q = useGameQuery('getLeaderboard');
+  const q = useGameQuery('getLeaderboard', [], { staleTime: 60_000 });
   const rewards = useGameQuery('getRewards');
   if (q.isLoading) return <PageLoading rows={3} />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;

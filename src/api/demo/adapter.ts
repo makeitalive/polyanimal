@@ -89,6 +89,9 @@ export function createDemoApi(): GameApi {
     signInWithPassword: async () => {
       throw new ApiError('unsupported', 'Email sign-in is available when a Supabase project is connected. Use the demo buttons instead.');
     },
+    signInWithGoogle: async () => {
+      throw new ApiError('unsupported', 'Google sign-in is available when a Supabase project is connected. Use the demo buttons instead.');
+    },
     signUp: async () => {
       throw new ApiError('unsupported', 'Sign-up is available when a Supabase project is connected. Use the demo buttons instead.');
     },

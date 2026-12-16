@@ -7,7 +7,7 @@ import { ErrorState, Skeleton } from '@/components/ui/States';
 
 /** Explorer Plus "detailed stats": the last 14 days of the player's own activity. Display only. */
 export function InsightsCard() {
-  const q = useGameQuery('getInsights');
+  const q = useGameQuery('getInsights', [], { staleTime: 5 * 60_000 });
   return (
     <Card>
       <CardHeader title="Your last 14 days" icon={<BarChart3 className="h-5 w-5" />} subtitle="Detailed gameplay stats · Explorer Plus" />

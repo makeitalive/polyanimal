@@ -153,11 +153,21 @@ The required notices (Reward, Game Coin, Purchase, Monthly Reward Pool, Reward A
 1. **Create a project** at supabase.com (or run locally with the Supabase CLI: `supabase start`).
 2. **Apply the schema** in order — locally `supabase db reset` applies the migrations and `seed.sql`; for a hosted project run
    `supabase db push` (migrations only) and then paste `supabase/seed.sql` into the SQL editor. Or paste
-   `supabase/migrations/0001…0006` into the SQL editor one after another, then the seed. The seed is safe to re-run.
+   `supabase/migrations/0001…0008` into the SQL editor one after another, then the seed. The seed is safe to re-run.
 3. **Environment**: copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
    (the public anon key — never the service-role key). Restart `npm run dev`; the DEMO bar disappears.
 4. **Auth settings**: enable email sign-up in Supabase Auth. Sign-ups create a *player* profile and a 100-Game-Coin welcome gift.
    Nobody becomes an admin by signing up or through sign-up metadata.
+   **Sign in with Google** (optional, the button is shown whenever Supabase is connected):
+   1. Google Cloud → APIs & Services → Credentials → *Create OAuth client ID* → **Web application**. Under *Authorized redirect URIs* add
+      `https://<project-ref>.supabase.co/auth/v1/callback` (the exact URL is shown in Supabase → Authentication → Providers → Google).
+      Under *Authorized JavaScript origins* add your site origin(s), e.g. `https://<owner>.github.io` and `http://localhost:5173`.
+   2. Supabase → Authentication → Providers → **Google**: switch it on and paste the **Client ID and Client secret** there. The secret lives
+      only in Supabase — never in this repo, `.env` or a `VITE_*` variable.
+   3. Supabase → Authentication → URL Configuration: set the **Site URL** to your live URL and add it (plus `http://localhost:5173/`) to
+      **Redirect URLs**, with the trailing slash and the `/<repo>/` path on GitHub Pages.
+   4. While the Google consent screen is in *Testing*, only the listed test users can sign in; publish it to allow everyone.
+   New Google players start with their Google name (migration 0008) and the same 100-coin welcome gift.
 5. **Create your first admin** (SQL editor, runs as the database owner):
    ```sql
    update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'you@example.com');

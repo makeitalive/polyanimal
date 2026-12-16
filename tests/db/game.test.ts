@@ -43,6 +43,21 @@ describe('new players', () => {
     expect(p.role).toBe('player');
   });
 
+  test('OAuth sign-ups (Google) get their real name; e-mail sign-ups and bad names behave as before', async () => {
+    const name = async (meta: object) => {
+      const r = await sql<{ id: string }>(`insert into auth.users (email, raw_user_meta_data) values ($1, $2::jsonb) returning id`, [`o${Math.random()}@example.test`, JSON.stringify(meta)]);
+      const [p] = await sql<{ display_name: string; role: string }>(`select display_name, role from public.profiles where id = $1`, [r[0].id]);
+      return p;
+    };
+    expect((await name({ full_name: 'Maya Cruz' })).display_name).toBe('Maya Cruz');           // Google
+    expect((await name({ name: '  Jun Reyes  ' })).display_name).toBe('Jun Reyes');            // trimmed
+    expect((await name({ display_name: 'Sunny', full_name: 'Someone Else' })).display_name).toBe('Sunny'); // the form's choice wins
+    expect((await name({ full_name: 'A very long full name that goes past twenty-four' })).display_name).toHaveLength(24);
+    expect((await name({ full_name: 'X' })).display_name).toMatch(/^Keeper [0-9a-f]{4}$/);   // too short → generated
+    expect((await name({})).display_name).toMatch(/^Keeper [0-9a-f]{4}$/);
+    expect((await name({ full_name: 'Eve', role: 'admin' })).role).toBe('player');             // metadata never grants a role
+  });
+
   test('a starter can be chosen once, and replaying the same key never repeats it', async () => {
     const id = await newUser(db, 'Starter Sam');
     const k = key();

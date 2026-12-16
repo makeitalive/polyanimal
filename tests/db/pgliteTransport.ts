@@ -94,6 +94,9 @@ export function createPgliteTransport(db: Db): PgliteTransport {
         uid = r.rows[0].id;
         return true;
       },
+      async signInWithGoogle() {
+        throw new ApiError('unsupported', 'Google sign-in needs a browser.');
+      },
       async signOut() {
         uid = null;
       },

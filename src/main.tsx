@@ -14,7 +14,9 @@ import { ApiError } from '@/types';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5_000,
+      // Own data only changes through the player's own actions, and every action refreshes the screen (see useKeyedMutation),
+      // so there is no need to refetch on every page change. Calls that must stay fresh set their own staleTime.
+      staleTime: 30_000,
       refetchOnWindowFocus: false,
       // Don't hammer the backend for answers that are definitive (forbidden, not found, …).
       retry: (count, err) => !(err instanceof ApiError) && count < 2,

@@ -92,11 +92,21 @@ export function createGameApi(t: Transport, opts: GameApiOptions = {}): GameApi 
     return value;
   }
   const dropCatalogCache = () => cache.clear();
+  // What the catalogue tables show depends on who is asking (an admin sees inactive rows; a player sees a retired animal only if they
+  // own it), so a cached answer must never outlive a change of user.
+  let cacheOwner: string | null = null;
+  function cacheBelongsTo(userId: string | null) {
+    if (userId !== cacheOwner) {
+      cache.clear();
+      cacheOwner = userId;
+    }
+  }
 
   // ── identity ───────────────────────────────────────────────────────────────────────────────
   async function me(): Promise<string> {
     const s = await t.auth.getSession();
     if (!s) throw new ApiError('not_signed_in', 'Please sign in.');
+    cacheBelongsTo(s.userId);
     return s.userId;
   }
 
@@ -163,6 +173,7 @@ export function createGameApi(t: Transport, opts: GameApiOptions = {}): GameApi 
     },
     async getSession(): Promise<Session | null> {
       const s = await t.auth.getSession();
+      cacheBelongsTo(s?.userId ?? null);
       if (!s) return null;
       const [p] = await t.select<{ display_name: string; role: string }>('profiles', { columns: 'display_name, role', eq: { id: s.userId }, limit: 1 });
       return {
@@ -178,11 +189,15 @@ export function createGameApi(t: Transport, opts: GameApiOptions = {}): GameApi 
       if (!s) throw new ApiError('not_signed_in', 'Sign-in did not complete. Please try again.');
       return s;
     },
+    signInWithGoogle: () => t.auth.signInWithGoogle(),
     async signUp(email, password, displayName) {
       const hasSession = await t.auth.signUp(email.trim(), password, displayName.trim());
       return hasSession ? this.getSession() : null;
     },
-    signOut: () => t.auth.signOut(),
+    async signOut() {
+      await t.auth.signOut();
+      cacheBelongsTo(null);
+    },
 
     // ── player ───────────────────────────────────────────────────────────────────────────────
     async getDashboard(): Promise<Dashboard> {

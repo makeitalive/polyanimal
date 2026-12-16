@@ -25,6 +25,8 @@ export interface GameApi {
   getSession(): Promise<Session | null>;
   signInDemo(as: 'player' | 'admin' | 'new'): Promise<Session>;
   signInWithPassword(email: string, password: string): Promise<Session>;
+  /** Redirects to Google; on return the Supabase session is picked up by getSession(). Not available in demo mode. */
+  signInWithGoogle(): Promise<void>;
   signUp(email: string, password: string, displayName: string): Promise<Session | null>;
   signOut(): Promise<void>;
 
