@@ -1,0 +1,14 @@
+# Supabase CLI project config (local development: `supabase start`).
+project_id = "poly-animal-world"
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+# The two scheduled jobs are called by the scheduler with a shared secret (x-cron-secret), not by a signed-in user.
+# They fail closed when CRON_SECRET is not set. Set it with:  supabase secrets set CRON_SECRET=<long random string>
+[functions.daily-quests]
+verify_jwt = false
+
+[functions.monthly-pool]
+verify_jwt = false

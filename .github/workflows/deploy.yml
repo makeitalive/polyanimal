@@ -1,0 +1,59 @@
+# Builds the app and publishes it with GitHub Pages.
+#
+# One-time setup in the repository: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# (GitHub Pages on a *private* repository needs a paid plan — Pro, Team or Enterprise Cloud — and the published
+# site is reachable by anyone with the link even though the repository is private.)
+#
+# The site runs in DEMO mode: sample data in the visitor's own browser, no real payments or payouts. Do not add
+# Supabase settings here unless you intend a real backend — anything VITE_* is baked into the public JavaScript.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Build (type-check + production bundle)
+        run: npm run build
+        env:
+          # A project site is served from https://<owner>.github.io/<repo>/
+          VITE_BASE: /${{ github.event.repository.name }}/
+      # GitHub Pages has no server-side routing: unknown paths (a reload on /players, a shared link) get 404.html,
+      # so serve the app shell there and let the router take over.
+      - name: SPA fallback
+        run: cp dist/index.html dist/404.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
